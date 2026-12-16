@@ -39,8 +39,7 @@ profile_vars() {
   git config -f "$PROFILES/$1.gitconfig" --get-all env.var || true
 }
 
-# The nearest .hop above a folder, if any, as in hop.sh.
-hop_file() {
+nearest_hop() {
   local dir=$1
   while [ -n "$dir" ]; do
     if [ -f "$dir/.hop" ]; then
@@ -49,6 +48,18 @@ hop_file() {
     fi
     dir=${dir%/*}
   done
+}
+
+# The nearest .hop above a folder, if any, as in hop.sh. A git worktree kept
+# elsewhere (~/.t3/worktrees) has none above it: its main repository counts.
+hop_file() {
+  local file main
+  file=$(nearest_hop "$1")
+  if [ -z "$file" ] && main=$(git -C "$1" rev-parse \
+    --path-format=absolute --git-common-dir 2>/dev/null); then
+    file=$(nearest_hop "${main%/*}")
+  fi
+  [ -z "$file" ] || echo "$file"
 }
 
 # The account of a folder. An account without a hop profile (a client that
@@ -316,6 +327,7 @@ case "${1:-}" in
   status|s) status ;;
   env) print_env ;;
   guard) guard ;;
+  file) hop_file "${2:-$PWD}" ;;
   doctor) doctor ;;
   secret)
     case "${2:-ls}" in

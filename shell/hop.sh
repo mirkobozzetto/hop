@@ -38,16 +38,27 @@ _hop_included() {
   done < "$1"
 }
 
-# The account of a folder, in REPLY: the nearest .hop above it, else the
-# active hop account.
+# The account of a folder, in REPLY: the nearest .hop above it, else the one
+# above the main repository of a git worktree kept elsewhere (~/.t3/worktrees),
+# else the active hop account.
 _hop_account_for() {
-  local dir=$1
+  local dir=$1 main=
   while :; do
     if [ -f "$dir/.hop" ]; then
       read -r REPLY < "$dir/.hop"
       return 0
     fi
-    [ -n "$dir" ] || break
+    # A worktree's .git is a file: "gitdir: <main>/.git/worktrees/<name>".
+    if [ -z "$main" ] && [ -f "$dir/.git" ]; then
+      read -r main < "$dir/.git"
+      main=${main#gitdir: }
+      case $main in /*) ;; *) main=$dir/$main ;; esac
+    fi
+    if [ -z "$dir" ]; then
+      [ -n "$main" ] && [ "$main" != / ] || break
+      dir=$main
+      main=/
+    fi
     dir=${dir%/*}
   done
   _hop_included "$HOME/.gitconfig-active"

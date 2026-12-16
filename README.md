@@ -85,6 +85,10 @@ new terminals, terminals outside a `.hop` folder, and apps started
 outside a shell. hopla started in a terminal shows and switches that
 terminal's account.
 
+A git worktree kept outside the folder (T3 Code puts them in
+`~/.t3/worktrees`) has no `.hop` above it: the one above its main
+repository applies. `hop file [folder]` prints the `.hop` in use.
+
 `install.sh` puts a `.hop` file in `HOP_WORK_DIR`, and an `includeIf` so
 that git started outside a shell (an editor) follows the same rule.
 
