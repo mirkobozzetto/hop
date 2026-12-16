@@ -55,6 +55,26 @@ while read -r key profile; do
   rm -r "$probe"
 done < <(git config --global --get-regexp '^includeif\.gitdir:')
 
+# A worktree kept outside the folder follows its main repository.
+box=$(cd "$(mktemp -d)" && pwd -P)
+mkdir -p "$box/work" "$box/plain"
+echo acme > "$box/work/.hop"
+git init -q "$box/work/repo"
+git -C "$box/work/repo" -c user.name=t -c user.email=t@t -c hook.hop.command=true \
+  commit -q --allow-empty -m init
+git -C "$box/work/repo" worktree add -q "$box/elsewhere/wt" 2>/dev/null
+mkdir -p "$box/elsewhere/wt/src"
+check "worktree elsewhere: hop file" "$box/work/.hop" "$("$HOP" file "$box/elsewhere/wt/src")"
+check "no .hop, no repository: hop file" "" "$("$HOP" file "$box/plain")"
+for sh in bash zsh; do
+  command -v "$sh" >/dev/null || continue
+  for dir in elsewhere/wt/src:acme work/repo:acme "plain:$original"; do
+    check "$sh ${dir%:*}: account" "${dir##*:}" "$(CLAUDECODE=1 HOP_GH_ACCOUNT=x \
+      "$sh" -c ". '$ROOT/shell/hop.sh'; _hop_account_for '$box/${dir%:*}'; echo \"\$REPLY\"" 2>/dev/null)"
+  done
+done
+rm -r "$box"
+
 check "~/.ssh/config unchanged" "$ssh_config_before" "$(cksum "$HOME/.ssh/config" 2>/dev/null)"
 
 (cd "$HOME" && "$HOP" "$original" >/dev/null)
